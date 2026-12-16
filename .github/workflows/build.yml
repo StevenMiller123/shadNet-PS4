@@ -78,6 +78,10 @@ jobs:
       with:
         submodules: recursive
 
+    - name: Fetch commit history
+      run: |
+        git fetch origin --unshallow --filter=blob:none
+
     - name: Install dependencies
       run: sudo apt install -y llvm lld mold ninja-build
 
