@@ -39,13 +39,15 @@ cmake --build build --parallel $(nproc)
 
 ## Installing the plugin
 
-We support [PS4HEN](https://github.com/Scene-Collective/ps4-hen), [GoldHEN](https://github.com/GoldHEN/GoldHEN) and [nexHEN](https://github.com/ItsJokerZz/nexHEN) on PS4, and [nexHEN](https://github.com/ItsJokerZz/nexHEN) on PS5. On the latter, nexHEN is the only supported HEN at the time of writing, no others have a compatible plugin loader. 
+We support [PS4HEN](https://github.com/Scene-Collective/ps4-hen), [GoldHEN](https://github.com/GoldHEN/GoldHEN) and [nexHEN](https://github.com/ItsJokerZz/nexHEN) on PS4, and [nexHEN](https://github.com/ItsJokerZz/nexHEN) on PS5. \
+On PS4, nexHEN is recommended for improved stability. On PS5, nexHEN is the only compatible HEN because it's the only one with a plugin loader.
 
-After that, the compiled plugin should be in ./bin/plugins/prx_final.
+After building, a .prx plugin will be in ./bin/plugins/prx_final. \
+Follow the correct instructions for the HEN you're using:
 
 ### GoldHEN
 
-Copy the .prx from there to your PS4 under the /data/GoldHEN/plugins directory. \
+Copy the plugin to your console's /data/hen/plugins directory. \
 You'll also need to go to /data/GoldHEN and add an entry in plugins.ini for the shadNet-PS4 plugin.
 
 ```
@@ -57,12 +59,12 @@ Alternatively, replace [CUSAXXXXX] with [default] if you want the plugin to load
 
 ### PS4HEN
 
-Copy the .prx from there to your PS4 under the /data/hen/plugins directory. \
+Copy the plugin to your console's /data/hen/plugins directory. \
 You'll also need to go to /data/hen and add an entry in plugins.ini for the shadNet-PS4 plugin.
 
 ### nexHEN
 
-Copy the .prx from there to your PS4 under the /data/nexHEN/plugins directory. \
+Copy the plugin to your console's /data/nexHEN/plugins directory. \
 In the nexHEN toolbox, navigate to Plugins -> Autoload, select the game you want to use this for (or DEFAULT for turning it on for every game), and turn on the entry for shadNet-PS4 there. 
 
 For other HENs, please refer to their official documentation on plugin loading, which are usually very similar to the above example.
