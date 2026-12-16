@@ -40,7 +40,7 @@ cmake --build build --parallel $(nproc)
 ## Installing the plugin
 
 We support [PS4HEN](https://github.com/Scene-Collective/ps4-hen), [GoldHEN](https://github.com/GoldHEN/GoldHEN) and [nexHEN](https://github.com/ItsJokerZz/nexHEN) on PS4, and [nexHEN](https://github.com/ItsJokerZz/nexHEN) on PS5. \
-On PS4, nexHEN is recommended for improved stability. On PS5, at the time of writing, the only HEN with support for plugin loading is nexHEN.
+On PS4, nexHEN is recommended for improved stability. On PS5, at the time of writing, the only HEN with a compatible plugin loader is nexHEN.
 
 After building, a .prx plugin will be in ./bin/plugins/prx_final. \
 Follow the correct instructions for the HEN you're using:
