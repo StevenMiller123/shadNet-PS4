@@ -47,7 +47,7 @@ Follow the correct instructions for the HEN you're using:
 
 ### GoldHEN
 
-Copy the plugin to your console's /data/hen/plugins directory. \
+Copy the plugin to your console's /data/GoldHEN/plugins directory. \
 You'll also need to go to /data/GoldHEN and add an entry in plugins.ini for the shadNet-PS4 plugin.
 
 ```
