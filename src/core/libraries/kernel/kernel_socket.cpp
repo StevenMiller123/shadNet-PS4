@@ -192,6 +192,7 @@ s32 _sendto(s32 s, const void* msg, u64 len, s32 flags, const void* to, u32 tole
 }
 
 void RegisterSocketHooks() {
+    NetUtil::EnsureP2PTransport();
     return RegisterKernelSocketHooks();
 }
 
