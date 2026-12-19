@@ -176,7 +176,7 @@ set(TARGET_ELF     "${TARGET_ELF_DIR}/${PLUGIN_NAME}")
 set(TARGET_PRX     "${TARGET_PRX_DIR}/${PLUGIN_NAME}.prx")
 # Same plugin as a PS5 native module: EI_ABIVERSION 3 and no R+X segment.
 set(TARGET_ELF_PS5 "${TARGET_ELF_DIR}/shadNet-PS5")
-set(TARGET_PRX_PS5 "${TARGET_PRX_DIR}/shadNet-PS5.sprx")
+set(TARGET_PRX_PS5 "${TARGET_PRX_DIR}/shadNet-PS5.prx")
 set(PLUGIN_PS5_ABI_VERSION 3)
 # SDK versions written into the PS5 module param, the same values as PS5 SDK 10.00 modules.
 # A PS5 refuses modules whose SDK version is newer than its firmware.
@@ -648,7 +648,7 @@ add_custom_command(
     DEPENDS plugin_objects ${EXTERNAL_BUILD_DEPS} ${ALL_LINK_OBJECTS} "${PLUGIN_LINK_RSP}"
             "${PLUGIN_LINK_SCRIPT_PS5}"
             "${CMAKE_CURRENT_SOURCE_DIR}/cmake/make_ps5_prx.py"
-    COMMENT "Linking ${PLUGIN_NAME}.prx and shadNet-PS5.sprx"
+    COMMENT "Linking ${PLUGIN_NAME}.prx and shadNet-PS5.prx"
     VERBATIM
 )
 add_custom_target(plugin_prx ALL DEPENDS "${TARGET_PRX}" "${TARGET_PRX_PS5}")

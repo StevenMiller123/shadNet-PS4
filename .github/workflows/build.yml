@@ -122,7 +122,7 @@ jobs:
         name: shadNet-PS4-${{ needs.get-info.outputs.date }}-${{ needs.get-info.outputs.shorthash }}
         path: |
           bin/plugins/prx_final/shadNet-PS4.prx
-          bin/plugins/prx_final/shadNet-PS5.sprx
+          bin/plugins/prx_final/shadNet-PS5.prx
   
   pre-release:
     if: github.ref == 'refs/heads/main' && github.repository == 'StevenMiller123/shadNet-PS4' && github.event_name == 'push'
@@ -136,7 +136,7 @@ jobs:
 
     - name: Make artifacts executable
       run: |
-        chmod -R a+x ./artifacts/shadNet-PS4.prx ./artifacts/shadNet-PS5.sprx
+        chmod -R a+x ./artifacts/shadNet-PS4.prx ./artifacts/shadNet-PS5.prx
 
     - name: Get latest release information
       id: get_latest_release
@@ -157,7 +157,7 @@ jobs:
         draft: false
         prerelease: true
         body: "Full Changelog: [${{ env.last_release_tag }}...${{ needs.get-info.outputs.shorthash }}](https://github.com/StevenMiller123/shadNet-PS4/compare/${{ env.last_release_tag }}...${{ needs.get-info.outputs.fullhash }})"
-        artifacts: ./artifacts/shadNet-PS4.prx,./artifacts/shadNet-PS5.sprx
+        artifacts: ./artifacts/shadNet-PS4.prx,./artifacts/shadNet-PS5.prx
 
     - name: Get current pre-release information
       env:
