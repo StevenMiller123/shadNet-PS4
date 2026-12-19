@@ -174,6 +174,13 @@ set(TARGET_PRX_DIR "${BUILD_FOLDER}/prx${PLUGIN_BUILD_TYPE}")
 set(TARGET_ELF_DIR "${BUILD_FOLDER}/elf${PLUGIN_BUILD_TYPE}")
 set(TARGET_ELF     "${TARGET_ELF_DIR}/${PLUGIN_NAME}")
 set(TARGET_PRX     "${TARGET_PRX_DIR}/${PLUGIN_NAME}.prx")
+# Same plugin as a PS5 native module: EI_ABIVERSION 3 and no R+X segment.
+set(TARGET_ELF_PS5 "${TARGET_ELF_DIR}/shadNet-PS5")
+set(TARGET_PRX_PS5 "${TARGET_PRX_DIR}/shadNet-PS5.sprx")
+set(PLUGIN_PS5_ABI_VERSION 3)
+
+# Python writes the PS5 copy of the plugin.
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
 
 if(NOT DEFINED OO_PS4_TOOLCHAIN)
     set(OO_PS4_TOOLCHAIN "$ENV{OO_PS4_TOOLCHAIN}")
@@ -199,6 +206,24 @@ set(PLUGIN_CREATE_FSELF "${OO_PS4_TOOLCHAIN}/bin/${PLUGIN_CDIR}/create-fself${PL
 
 file(MAKE_DIRECTORY "${TARGET_PRX_DIR}")
 file(MAKE_DIRECTORY "${TARGET_ELF_DIR}")
+
+# The PS5 rejects native modules with an R+X segment. OpenOrbis's link.x puts the read-only
+# sections right after .text, so the PS5 link script starts them on a new page. That lets
+# cmake/make_ps5_prx.py split them into their own read-only segment and make .text execute-only.
+set(PLUGIN_LINK_SCRIPT "${OO_PS4_TOOLCHAIN}/link.x")
+set(PLUGIN_LINK_SCRIPT_PS5 "${CMAKE_CURRENT_BINARY_DIR}/link_ps5.x")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${PLUGIN_LINK_SCRIPT}")
+file(READ "${PLUGIN_LINK_SCRIPT}" PLUGIN_LINK_SCRIPT_CONTENT)
+string(REPLACE "\r\n" "\n" PLUGIN_LINK_SCRIPT_CONTENT "${PLUGIN_LINK_SCRIPT_CONTENT}")
+set(PLUGIN_LINK_SCRIPT_TEXT_END "\t\t*(.text .text.*)\n\t}\n")
+string(FIND "${PLUGIN_LINK_SCRIPT_CONTENT}" "${PLUGIN_LINK_SCRIPT_TEXT_END}" PLUGIN_LINK_SCRIPT_TEXT_POS)
+if(PLUGIN_LINK_SCRIPT_TEXT_POS EQUAL -1)
+    message(FATAL_ERROR "Could not find the end of .text in ${PLUGIN_LINK_SCRIPT}")
+endif()
+string(REPLACE "${PLUGIN_LINK_SCRIPT_TEXT_END}"
+    "${PLUGIN_LINK_SCRIPT_TEXT_END}\n\t# PS5: read-only data starts on its own page.\n\t.dynsym : ALIGN(0x4000) {\n\t\t*(.dynsym)\n\t}\n"
+    PLUGIN_LINK_SCRIPT_CONTENT "${PLUGIN_LINK_SCRIPT_CONTENT}")
+file(WRITE "${PLUGIN_LINK_SCRIPT_PS5}" "${PLUGIN_LINK_SCRIPT_CONTENT}")
 
 set(PLUGIN_LIBS
     -lSceLibcInternal
@@ -581,28 +606,44 @@ file(GENERATE OUTPUT "${PLUGIN_LINK_RSP}" CONTENT "${PLUGIN_RSP_CONTENT}")
 if(CMAKE_HOST_WIN32)
     set(PLUGIN_CHMOD_COMMAND "")
 else()
-    set(PLUGIN_CHMOD_COMMAND COMMAND chmod +x "${TARGET_PRX}")
+    set(PLUGIN_CHMOD_COMMAND COMMAND chmod +x "${TARGET_PRX}" "${TARGET_PRX_PS5}")
 endif()
 
+set(PLUGIN_LINK_ARGS
+    -m elf_x86_64 -shared -Bsymbolic-non-weak
+    "--version-script=${CMAKE_CURRENT_SOURCE_DIR}/cmake/plugin_exports.map"
+    -e _init --eh-frame-hdr
+    "-L${OO_PS4_TOOLCHAIN}/lib"
+    "-L${CMAKE_CURRENT_BINARY_DIR}"
+    "@${PLUGIN_LINK_RSP}"
+)
+
 add_custom_command(
-    OUTPUT "${TARGET_PRX}"
-    COMMAND "${PLUGIN_LD}"
-            -m elf_x86_64 -shared -Bsymbolic-non-weak
-            "--version-script=${CMAKE_CURRENT_SOURCE_DIR}/cmake/plugin_exports.map"
-            --script "${OO_PS4_TOOLCHAIN}/link.x"
-            -e _init --eh-frame-hdr
-            "-L${OO_PS4_TOOLCHAIN}/lib"
-            "-L${CMAKE_CURRENT_BINARY_DIR}"
-            "@${PLUGIN_LINK_RSP}"
+    OUTPUT "${TARGET_PRX}" "${TARGET_PRX_PS5}"
+    COMMAND "${PLUGIN_LD}" ${PLUGIN_LINK_ARGS}
+            --script "${PLUGIN_LINK_SCRIPT}"
             -o "${TARGET_ELF}.elf"
     COMMAND "${PLUGIN_CREATE_FSELF}"
             "-in=${TARGET_ELF}.elf"
             "-out=${TARGET_ELF}.oelf"
             "--lib=${TARGET_PRX}"
             --paid 0x3800000000000011
+    COMMAND "${PLUGIN_LD}" ${PLUGIN_LINK_ARGS}
+            --script "${PLUGIN_LINK_SCRIPT_PS5}"
+            -o "${TARGET_ELF_PS5}.elf"
+    COMMAND "${PLUGIN_CREATE_FSELF}"
+            "-in=${TARGET_ELF_PS5}.elf"
+            "-out=${TARGET_ELF_PS5}.fself.oelf"
+            "--lib=${TARGET_ELF_PS5}.fself.prx"
+            --paid 0x3800000000000011
+    COMMAND "${Python3_EXECUTABLE}" -I "${CMAKE_CURRENT_SOURCE_DIR}/cmake/make_ps5_prx.py"
+            "${TARGET_ELF_PS5}.elf" "${TARGET_ELF_PS5}.fself.oelf" "${TARGET_ELF_PS5}.fself.prx"
+            "${TARGET_ELF_PS5}.oelf" "${TARGET_PRX_PS5}" ${PLUGIN_PS5_ABI_VERSION}
     ${PLUGIN_CHMOD_COMMAND}
     DEPENDS plugin_objects ${EXTERNAL_BUILD_DEPS} ${ALL_LINK_OBJECTS} "${PLUGIN_LINK_RSP}"
-    COMMENT "Linking ${PLUGIN_NAME}.prx"
+            "${PLUGIN_LINK_SCRIPT_PS5}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/cmake/make_ps5_prx.py"
+    COMMENT "Linking ${PLUGIN_NAME}.prx and shadNet-PS5.sprx"
     VERBATIM
 )
-add_custom_target(plugin_prx ALL DEPENDS "${TARGET_PRX}")
+add_custom_target(plugin_prx ALL DEPENDS "${TARGET_PRX}" "${TARGET_PRX_PS5}")
