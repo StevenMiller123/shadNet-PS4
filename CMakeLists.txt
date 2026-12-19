@@ -180,8 +180,8 @@ set(TARGET_PRX_PS5 "${TARGET_PRX_DIR}/shadNet-PS5.prx")
 set(PLUGIN_PS5_ABI_VERSION 3)
 # SDK versions written into the PS5 module param, the same values as PS5 SDK 10.00 modules.
 # A PS5 refuses modules whose SDK version is newer than its firmware.
-set(PLUGIN_PS5_PS4_SDK_VERSION 0x12090001)
-set(PLUGIN_PS5_SDK_VERSION 0x10000040)
+set(PLUGIN_PS5_PS4_SDK_VERSION 0x01000001)
+set(PLUGIN_PS5_SDK_VERSION 0x01000001)
 
 # Python writes the PS5 copy of the plugin.
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
