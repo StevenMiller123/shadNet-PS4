@@ -75,6 +75,39 @@ bool Settings::Save(s32 user_id, const UserSettings& user, const ServerSettings&
     return WriteConfig(j);
 }
 
+static bool SameKind(const nlohmann::json& default_value, const nlohmann::json& saved) {
+    if (default_value.is_boolean()) {
+        return saved.is_boolean();
+    }
+    if (default_value.is_number()) {
+        return saved.is_number();
+    }
+    if (default_value.is_string()) {
+        return saved.is_string();
+    }
+    return default_value.type() == saved.type();
+}
+
+static void MergeSettings(nlohmann::json& current, const nlohmann::json& saved,
+                          const std::string& section) {
+    if (!saved.is_object()) {
+        LOG_ERROR(Config, "config section '{}' is not an object, using its defaults", section);
+        return;
+    }
+    for (auto it = saved.begin(); it != saved.end(); ++it) {
+        const auto target = current.find(it.key());
+        if (target == current.end()) {
+            continue;
+        }
+        if (!SameKind(*target, it.value())) {
+            LOG_ERROR(Config, "config value '{}' in '{}' has the wrong type, using its default",
+                      it.key(), section);
+            continue;
+        }
+        *target = it.value();
+    }
+}
+
 void Settings::Initialize() {
     if (!std::filesystem::exists(config_path)) {
         // Config doesn't exist, create it.
@@ -87,9 +120,12 @@ void Settings::Initialize() {
             return;
         }
 
-        // Update the log appropriately
-        nlohmann::json gj;
-        in >> gj;
+        const nlohmann::json gj = nlohmann::json::parse(in, nullptr, false);
+        if (gj.is_discarded() || !gj.is_object()) {
+            LOG_ERROR(Config, "config file is not valid JSON, using default settings");
+            LOG_NOTIFICATION(shadNet, "Hold L3 + R3 to open the plugin menu");
+            return;
+        }
         OrbisUserServiceLoginUserIdList user_list{};
         s32 result = sceUserServiceGetLoginUserIdList(&user_list);
         if (result != 0) {
@@ -104,16 +140,16 @@ void Settings::Initialize() {
                 break;
             }
             std::string id_str = std::to_string(user_id);
-            if (gj.contains(id_str)) {
+            if (const auto it = gj.find(id_str); it != gj.end()) {
                 nlohmann::json current = m_user[user_id];
-                current.update(gj.at(id_str));
-                m_user[user_id] = current.get<std::remove_reference_t<ShadNet::UserSettings>>();
+                MergeSettings(current, *it, id_str);
+                m_user[user_id] = current.get<ShadNet::UserSettings>();
             }
         }
-        if (gj.contains("Server")) {
+        if (const auto it = gj.find("Server"); it != gj.end()) {
             nlohmann::json current = m_server;
-            current.update(gj.at("Server"));
-            m_server = current.get<std::remove_reference_t<ShadNet::ServerSettings>>();
+            MergeSettings(current, *it, "Server");
+            m_server = current.get<ShadNet::ServerSettings>();
         }
 
         // Tell the user how to access the settings menu

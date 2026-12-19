@@ -4,10 +4,15 @@
 
 #pragma once
 
+#include <optional>
 #include <string>
 #include <string_view>
 
+#include "common/types.h"
+
 namespace Common {
+
+[[nodiscard]] std::optional<u16> ParsePort(std::string_view str);
 
 [[nodiscard]] std::string ToLower(std::string_view str);
 

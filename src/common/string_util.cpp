@@ -4,12 +4,22 @@
 
 #include <algorithm>
 #include <cctype>
+#include <charconv>
 #include <string>
 
 #include "common/string_util.h"
 #include "common/types.h"
 
 namespace Common {
+
+std::optional<u16> ParsePort(std::string_view str) {
+    u32 port{};
+    const auto [end, error] = std::from_chars(str.data(), str.data() + str.size(), port);
+    if (error != std::errc{} || port < 1 || port > 65535) {
+        return std::nullopt;
+    }
+    return static_cast<u16>(port);
+}
 
 std::string ToLower(std::string_view input) {
     std::string str;

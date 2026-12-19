@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include "common/logging/log.h"
+#include "common/string_util.h"
 #include "http.h"
 
 namespace Libraries::Network::Http {
@@ -88,14 +89,8 @@ static HostOverrideTarget ParseHostOverrideTarget(std::string_view value) {
     // Now value is "host" or "host:port".
     if (const auto colon = value.find(':'); colon != std::string_view::npos) {
         out.host.assign(value.substr(0, colon));
-        try {
-            const unsigned long p = std::stoul(std::string(value.substr(colon + 1)));
-            if (p > 0 && p <= 65535) {
-                out.port = static_cast<u16>(p);
-            }
-        } catch (...) {
-            // ignore - port stays 0
-        }
+        // Bad ports leave port at 0.
+        out.port = Common::ParsePort(value.substr(colon + 1)).value_or(0);
     } else {
         out.host.assign(value);
     }
@@ -108,11 +103,9 @@ std::unordered_map<std::string, HostOverrideTarget> ParseHostOverridesJson(
     if (json_text.empty()) {
         return out;
     }
-    nlohmann::json root;
-    try {
-        root = nlohmann::json::parse(json_text);
-    } catch (const std::exception& e) {
-        LOG_ERROR(Lib_Http, "host overrides JSON parse failed: {}", e.what());
+    const nlohmann::json root = nlohmann::json::parse(json_text, nullptr, false);
+    if (root.is_discarded()) {
+        LOG_ERROR(Lib_Http, "host overrides JSON is not valid JSON, ignoring it");
         return out;
     }
     if (!root.is_object()) {

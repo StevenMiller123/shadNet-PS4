@@ -6,6 +6,7 @@
 
 #include "common/elf_info.h"
 #include "common/logging/log.h"
+#include "common/string_util.h"
 #include "core/libraries/np/np_error.h"
 #include "core/libraries/np/np_handler/np_handler.h"
 #include "core/libraries/np/np_matching2/np_matching2_mm.h"
@@ -33,16 +34,14 @@ void NpHandler::Initialize() {
         return;
     }
     static std::string hostname = server_url.substr(0, colon);
-    u16 port{};
-    try {
-        port = static_cast<u16>(std::stoi(server_url.substr(colon + 1)));
-    } catch (const std::exception&) {
+    const std::optional<u16> port = Common::ParsePort(server_url.substr(colon + 1));
+    if (!port) {
         LOG_WARNING(NpHandler, "Invalid server url {}", server_url);
         m_initialized.exchange(false);
         return;
     }
 
-    const ShadNet::ProbeInfo probe = ShadNet::ProbeServer(hostname, port);
+    const ShadNet::ProbeInfo probe = ShadNet::ProbeServer(hostname, *port);
     if (probe.result != ShadNet::ProbeResult::Ok) {
         LOG_INFO(NpHandler, "Failed to connect to shadNet server, error {}",
                  magic_enum::enum_name(probe.result));
@@ -72,7 +71,7 @@ void NpHandler::Initialize() {
             continue;
         }
 
-        ConnectUser(user_id, hostname, port, config.GetNpId(user_id), config.GetPassword(user_id));
+        ConnectUser(user_id, hostname, *port, config.GetNpId(user_id), config.GetPassword(user_id));
     }
 
     if (m_clients.size() == 0) {
@@ -98,10 +97,8 @@ bool NpHandler::ConnectUserById(s32 user_id) {
         return false;
     }
     static std::string hostname = server_url.substr(0, colon);
-    u16 port{};
-    try {
-        port = static_cast<u16>(std::stoi(server_url.substr(colon + 1)));
-    } catch (const std::exception&) {
+    const std::optional<u16> port = Common::ParsePort(server_url.substr(colon + 1));
+    if (!port) {
         LOG_WARNING(NpHandler, "Invalid server url {}", server_url);
         return false;
     }
@@ -110,7 +107,7 @@ bool NpHandler::ConnectUserById(s32 user_id) {
         LOG_NOTIFICATION(NpHandler, "user {} has shadNet disabled", user_id);
         return false;
     }
-    return ConnectUser(user_id, hostname, port, config.GetNpId(user_id),
+    return ConnectUser(user_id, hostname, *port, config.GetNpId(user_id),
                        config.GetPassword(user_id));
 }
 
