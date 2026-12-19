@@ -9,6 +9,14 @@ create-fself always folds the linker's read-only segment into the R+X .text segm
 takes the OELF it wrote, splits that segment back into an execute-only .text segment and a
 read-only segment, sets EI_ABIVERSION, and writes the SELF again the same way create-fself does.
 
+It also rewrites the module param into the PS5 layout. Without a PS5 SDK version in it, loading
+fails with 0x80020063 (SCE_KERNEL_ERROR_ESDKVERSION). PS5 module params are 0x20 bytes:
+    +0x00 u64 size (0x20)
+    +0x08 u64 magic 0x13C13F4BF with version 3 in its upper 32 bits (create-fself/GoldHEN use 1)
+    +0x10 u32 PS4 SDK version
+    +0x14 u32 PS5 SDK version
+    +0x18 u64 1
+
 The linker's read-only segment must start on a 0x4000 page (cmake/link_ps5.x does this).
 
 Before changing anything, the SELF is rebuilt from the unchanged OELF and compared with
@@ -16,6 +24,7 @@ create-fself's output, so a change in create-fself's format fails the build inst
 producing a broken module.
 
 Usage: make_ps5_prx.py <in.elf> <in.oelf> <in.prx> <out.oelf> <out.prx> <abi version>
+                       <ps4 sdk version> <ps5 sdk version>
   in.elf   ELF from ld.lld, used to find where the read-only segment starts
   in.oelf  OELF from create-fself
   in.prx   SELF from create-fself, made from in.oelf
@@ -33,11 +42,17 @@ EI_ABIVERSION = 8
 PT_LOAD = 1
 PT_SCE_RELRO = 0x61000010
 PT_SCE_DYNLIBDATA = 0x61000000
+PT_SCE_MODULE_PARAM = 0x61000002
 PF_X = 1
 PF_W = 2
 PF_R = 4
 
 PAGE_SIZE = 0x4000
+
+MODULE_PARAM_MAGIC = 0x13C13F4BF
+MODULE_PARAM_SIZE_PS4 = 0x18
+MODULE_PARAM_SIZE_PS5 = 0x20
+MODULE_PARAM_VERSION_PS5 = 3
 
 # Values from create-fself's pkg/fself (Constants.go and FSELF.go).
 SELF_MAGIC = 0x1D3D154F
@@ -233,11 +248,64 @@ def split_text_segment(elf, oelf, abi_version):
     return bytes(out)
 
 
+def rewrite_module_param(oelf, ps4_sdk_version, ps5_sdk_version):
+    """Returns a copy of the OELF with its module param in the PS5 layout."""
+    _, phdrs = read_phdrs(oelf, "OELF")
+    params = [p for p in phdrs if p.type == PT_SCE_MODULE_PARAM]
+    if len(params) != 1:
+        fail(f"OELF has {len(params)} module param segments, expected 1")
+    param = params[0]
+    if param.filesz != MODULE_PARAM_SIZE_PS4 or param.memsz != MODULE_PARAM_SIZE_PS4:
+        fail(f"module param is {param.filesz:#x} bytes, expected {MODULE_PARAM_SIZE_PS4:#x}")
+    size, magic = struct.unpack_from("<QQ", oelf, param.offset)
+    if size != MODULE_PARAM_SIZE_PS4 or magic & 0xFFFFFFFF != MODULE_PARAM_MAGIC & 0xFFFFFFFF:
+        fail("module param does not have the expected size and magic")
+
+    # The PS5 layout is 8 bytes longer; they must be padding inside the loaded data.
+    grow_start = param.offset + MODULE_PARAM_SIZE_PS4
+    grow_end = param.offset + MODULE_PARAM_SIZE_PS5
+    if any(oelf[grow_start:grow_end]):
+        fail("the bytes after the module param are in use")
+    if not any(p.type == PT_LOAD and p.offset <= param.offset and grow_end <= p.offset + p.filesz
+               for p in phdrs):
+        fail("the PS5 module param would not fit in a loaded segment")
+    shoff = struct.unpack_from("<Q", oelf, 0x28)[0]
+    shentsize, shnum = struct.unpack_from("<HH", oelf, 0x3A)
+    param_section = None
+    for i in range(shnum):
+        sh_offset, sh_size = struct.unpack_from("<QQ", oelf, shoff + i * shentsize + 0x18)
+        if sh_offset == param.offset and sh_size == MODULE_PARAM_SIZE_PS4:
+            param_section = shoff + i * shentsize
+        elif sh_size and grow_start < sh_offset + sh_size and sh_offset < grow_end:
+            fail("a section overlaps the bytes after the module param")
+
+    out = bytearray(oelf)
+    struct.pack_into("<QQIIQ", out, param.offset, MODULE_PARAM_SIZE_PS5,
+                     (MODULE_PARAM_VERSION_PS5 << 32) | (MODULE_PARAM_MAGIC & 0xFFFFFFFF),
+                     ps4_sdk_version, ps5_sdk_version, 1)
+    param.filesz = param.memsz = MODULE_PARAM_SIZE_PS5
+    phoff = struct.unpack_from("<Q", oelf, 0x20)[0]
+    out[phoff:phoff + len(phdrs) * PHDR_SIZE] = b"".join(p.pack() for p in phdrs)
+    if param_section is not None:
+        struct.pack_into("<Q", out, param_section + 0x20, MODULE_PARAM_SIZE_PS5)
+    return bytes(out)
+
+
+def parse_u32(text, name):
+    value = int(text, 0)
+    if not 0 <= value <= 0xFFFFFFFF:
+        fail(f"{name} {text} does not fit in 32 bits")
+    return value
+
+
 def main():
-    if len(sys.argv) != 7:
+    if len(sys.argv) != 9:
         sys.exit(__doc__)
-    elf_path, oelf_path, prx_path, out_oelf_path, out_prx_path, abi_arg = sys.argv[1:]
+    (elf_path, oelf_path, prx_path, out_oelf_path, out_prx_path, abi_arg,
+     ps4_sdk_arg, ps5_sdk_arg) = sys.argv[1:]
     abi_version = int(abi_arg, 0)
+    ps4_sdk_version = parse_u32(ps4_sdk_arg, "PS4 SDK version")
+    ps5_sdk_version = parse_u32(ps5_sdk_arg, "PS5 SDK version")
     if not 0 <= abi_version <= 0xFF:
         fail(f"ABI version {abi_version} does not fit in a byte")
 
@@ -253,6 +321,7 @@ def main():
         fail("rebuilding create-fself's SELF did not give the same bytes; its format has changed")
 
     new_oelf = split_text_segment(elf, oelf, abi_version)
+    new_oelf = rewrite_module_param(new_oelf, ps4_sdk_version, ps5_sdk_version)
     new_prx = build_self(new_oelf, *params)
 
     with open(out_oelf_path, "wb") as f:

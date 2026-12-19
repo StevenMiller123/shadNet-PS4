@@ -178,6 +178,10 @@ set(TARGET_PRX     "${TARGET_PRX_DIR}/${PLUGIN_NAME}.prx")
 set(TARGET_ELF_PS5 "${TARGET_ELF_DIR}/shadNet-PS5")
 set(TARGET_PRX_PS5 "${TARGET_PRX_DIR}/shadNet-PS5.sprx")
 set(PLUGIN_PS5_ABI_VERSION 3)
+# SDK versions written into the PS5 module param, the same values as PS5 SDK 10.00 modules.
+# A PS5 refuses modules whose SDK version is newer than its firmware.
+set(PLUGIN_PS5_PS4_SDK_VERSION 0x12090001)
+set(PLUGIN_PS5_SDK_VERSION 0x10000040)
 
 # Python writes the PS5 copy of the plugin.
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
@@ -639,6 +643,7 @@ add_custom_command(
     COMMAND "${Python3_EXECUTABLE}" -I "${CMAKE_CURRENT_SOURCE_DIR}/cmake/make_ps5_prx.py"
             "${TARGET_ELF_PS5}.elf" "${TARGET_ELF_PS5}.fself.oelf" "${TARGET_ELF_PS5}.fself.prx"
             "${TARGET_ELF_PS5}.oelf" "${TARGET_PRX_PS5}" ${PLUGIN_PS5_ABI_VERSION}
+            ${PLUGIN_PS5_PS4_SDK_VERSION} ${PLUGIN_PS5_SDK_VERSION}
     ${PLUGIN_CHMOD_COMMAND}
     DEPENDS plugin_objects ${EXTERNAL_BUILD_DEPS} ${ALL_LINK_OBJECTS} "${PLUGIN_LINK_RSP}"
             "${PLUGIN_LINK_SCRIPT_PS5}"
