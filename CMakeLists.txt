@@ -193,17 +193,17 @@ if(OO_PS4_TOOLCHAIN STREQUAL "")
     message(FATAL_ERROR "OO_PS4_TOOLCHAIN is not set")
 endif()
 
-if(NOT DEFINED GOLDHEN_SDK)
-    set(GOLDHEN_SDK "${EXTERNALS_DIR}/goldhen_plugins_sdk")
+if(NOT DEFINED NEXHEN_SDK)
+    set(NEXHEN_SDK "${EXTERNALS_DIR}/nexhen_plugins_sdk")
 endif()
 
 file(TO_CMAKE_PATH "${OO_PS4_TOOLCHAIN}" OO_PS4_TOOLCHAIN)
-file(TO_CMAKE_PATH "${GOLDHEN_SDK}" GOLDHEN_SDK)
+file(TO_CMAKE_PATH "${NEXHEN_SDK}" NEXHEN_SDK)
 string(REGEX REPLACE "/+$" "" OO_PS4_TOOLCHAIN "${OO_PS4_TOOLCHAIN}")
-string(REGEX REPLACE "/+$" "" GOLDHEN_SDK "${GOLDHEN_SDK}")
+string(REGEX REPLACE "/+$" "" NEXHEN_SDK "${NEXHEN_SDK}")
 
 message("OpenOrbis Toolchain at ${OO_PS4_TOOLCHAIN}")
-message("GoldHEN Plugins SDK at ${GOLDHEN_SDK}")
+message("nexHEN Plugins SDK at ${NEXHEN_SDK}")
 
 set(PLUGIN_CREATE_FSELF "${OO_PS4_TOOLCHAIN}/bin/${PLUGIN_CDIR}/create-fself${PLUGIN_HOST_EXE_SUFFIX}"
     CACHE FILEPATH "Path to OpenOrbis create-fself for this host")
@@ -231,8 +231,8 @@ file(WRITE "${PLUGIN_LINK_SCRIPT_PS5}" "${PLUGIN_LINK_SCRIPT_CONTENT}")
 
 set(PLUGIN_LIBS
     -lSceLibcInternal
-    -lGoldHEN_SDK
-    -lgh_crtprx
+    -lnexHEN_SDK
+    -lnh_crtprx
     -lkernel
     -lc
     -lc++
@@ -385,7 +385,7 @@ endif()
 add_library(plugin_objects OBJECT ${ALL_SOURCES})
 
 target_include_directories(plugin_objects PRIVATE
-    "${GOLDHEN_SDK}/include"
+    "${NEXHEN_SDK}/include"
     "${PROJ_DIR}"
     "${SHADNET_PROTO_OUT}"
 )
@@ -533,9 +533,9 @@ if(IS_DIRECTORY "${EXTERNALS_DIR}/miniupnp")
     list(APPEND SHADNET_HANDLED_EXTERNALS miniupnp)
 endif()
 
-if(IS_DIRECTORY "${EXTERNALS_DIR}/goldhen_plugins_sdk")
-    shadnet_add_cmake_external(goldhen_plugins_sdk)
-    list(APPEND SHADNET_HANDLED_EXTERNALS goldhen_plugins_sdk)
+if(IS_DIRECTORY "${EXTERNALS_DIR}/nexhen_plugins_sdk")
+    shadnet_add_cmake_external(nexhen_plugins_sdk)
+    list(APPEND SHADNET_HANDLED_EXTERNALS nexhen_plugins_sdk)
 endif()
 
 if(IS_DIRECTORY "${EXTERNALS_DIR}")

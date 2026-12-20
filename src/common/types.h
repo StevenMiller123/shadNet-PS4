@@ -6,6 +6,21 @@
 #include <array>
 #include <cstdint>
 
+#ifdef u8
+
+#undef u8
+#undef u16
+#undef u32
+#undef u64
+#undef s8
+#undef s16
+#undef s32
+#undef s64
+#undef f32
+#undef f64
+
+#endif
+
 using u8 = std::uint8_t;
 using u16 = std::uint16_t;
 using u32 = std::uint32_t;

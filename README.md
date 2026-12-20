@@ -45,6 +45,11 @@ On PS4, nexHEN is recommended for improved stability. On PS5, at the time of wri
 After building, a .prx plugin will be in ./bin/plugins/prx_final. \
 Follow the correct instructions for the HEN you're using:
 
+### nexHEN
+
+Copy the plugin to your console's /data/nexHEN/plugins directory. \
+In the nexHEN toolbox, navigate to Plugins -> Autoload, select the game you want to use this for (or DEFAULT for turning it on for every game), and turn on the entry for shadNet-PS4 there. 
+
 ### GoldHEN
 
 Copy the plugin to your console's /data/GoldHEN/plugins directory. \
@@ -62,9 +67,4 @@ Alternatively, replace [CUSAXXXXX] with [default] if you want the plugin to load
 Copy the plugin to your console's /data/hen/plugins directory. \
 You'll also need to go to /data/hen and add an entry in plugins.ini for the shadNet-PS4 plugin.
 
-### nexHEN
-
-Copy the plugin to your console's /data/nexHEN/plugins directory. \
-In the nexHEN toolbox, navigate to Plugins -> Autoload, select the game you want to use this for (or DEFAULT for turning it on for every game), and turn on the entry for shadNet-PS4 there. 
-
-For other HENs, please refer to their official documentation on plugin loading, which are usually very similar to the above example.
+For other HENs, please refer to their official documentation on plugin loading, which are usually very similar to the above examples.
