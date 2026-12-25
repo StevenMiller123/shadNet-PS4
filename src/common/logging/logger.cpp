@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+#include <format>
 #include <fstream>
 #include <mutex>
 #include <unistd.h>
@@ -14,8 +15,7 @@ Logger& Logger::GetInstance() {
 }
 
 // /data/shadnet/CUSAXXXXX.log
-static const char* log_fmt = "/data/shadnet/%s";
-static constexpr u64 MAX_LOG_FILE_LENGTH = 28;
+static const char* LOG_DIR = "/data/shadnet/log";
 
 static std::mutex mtx{};
 static std::ofstream file{};
@@ -30,14 +30,7 @@ void Logger::Initialize(std::string& serial) {
         is_init = true;
     }
 
-    // Filename is some form of CUSAXXXXX.log
-    char filename_buf[14]{};
-    snprintf(filename_buf, sizeof(filename_buf), "%s%s", serial.c_str(), ".log");
-
-    // Create the actual file stream
-    char log_path[MAX_LOG_FILE_LENGTH]{};
-    snprintf(log_path, MAX_LOG_FILE_LENGTH, log_fmt, filename_buf);
-    file = std::ofstream(log_path);
+    file = std::ofstream(std::format("{}/{}.log", LOG_DIR, serial.c_str()));
     file.clear();
 }
 

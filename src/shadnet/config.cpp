@@ -16,11 +16,6 @@ Settings& Settings::GetInstance() {
 static const char* config_path = "/data/shadnet/config.json";
 
 static bool WriteConfig(const nlohmann::json& j) {
-    if (!std::filesystem::exists("/data/shadnet")) {
-        // Need to make shadnet config folder.
-        std::filesystem::create_directory("/data/shadnet");
-    }
-
     std::ofstream out{config_path};
     if (!out) {
         LOG_ERROR(Config, "Failed to open config for writing");

@@ -68,7 +68,26 @@ extern "C" s32 client_start() {
     OrbisAppInfo app_info{};
     s32 result = sceKernelGetAppInfo(getpid(), &app_info);
     if (result != 0) {
+        sceKernelDebugOutText(0, "Failed to retrieve app information");
         return 1;
+    }
+
+    // Create data directory
+    if (!std::filesystem::exists("/data/shadnet")) {
+        if (!std::filesystem::create_directory("/data/shadnet")) {
+            // Failed to create shadnet dir, can't proceed.
+            sceKernelDebugOutText(0, "Failed to create shadNet data directory");
+            return 1;
+        }
+    }
+
+    // Create log directory
+    if (!std::filesystem::exists("/data/shadnet/log")) {
+        if (!std::filesystem::create_directory("/data/shadnet/log")) {
+            // Failed to create shadnet logs dir, can't proceed.
+            sceKernelDebugOutText(0, "Failed to create shadNet log directory");
+            return 1;
+        }
     }
 
     // Initialize elfinfo
