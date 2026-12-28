@@ -4,7 +4,6 @@
 #include <fstream>
 #include <thread>
 
-#include <orbis/Sysmodule.h>
 #include <orbis/UserService.h>
 #include <orbis/libkernel.h>
 
@@ -42,6 +41,7 @@
 #include "core/libraries/np/np_web_api2/np_web_api2.h"
 #include "core/libraries/pad/pad.h"
 #include "core/libraries/signin_dialog/signin_dialog.h"
+#include "core/libraries/sysmodule/sysmodule.h"
 #include "core/libraries/system_service/system_service.h"
 #include "core/libraries/user_service/user_service.h"
 #include "shadnet/config.h"
@@ -101,40 +101,12 @@ extern "C" s32 client_start() {
     logger.Initialize(game_info.game_serial);
 
     // Preload modules used by the plugin
+    Libraries::Sysmodule::PreloadModuleForShadNet();
+
+    // Notify user of plugin startup
     const std::string remote_host = Common::GetRemoteNameFromLink();
     LOG_NOTIFICATION(shadNet, "Starting shadNet-PS4 v{} {}/{} {}", Common::g_scm_app_version,
                      remote_host, Common::g_scm_branch, Common::g_scm_desc);
-
-    sceSysmoduleLoadModuleInternal(ORBIS_SYSMODULE_INTERNAL_SYSTEM_SERVICE);
-    sceSysmoduleLoadModuleInternal(ORBIS_SYSMODULE_INTERNAL_NET);
-    sceSysmoduleLoadModuleInternal(ORBIS_SYSMODULE_INTERNAL_NETCTL);
-    sceSysmoduleLoadModuleInternal(ORBIS_SYSMODULE_INTERNAL_SYS_UTIL);
-    sceSysmoduleLoadModuleInternal(ORBIS_SYSMODULE_INTERNAL_USER_SERVICE);
-    sceSysmoduleLoadModuleInternal(ORBIS_SYSMODULE_INTERNAL_NP_MANAGER);
-    sceSysmoduleLoadModuleInternal(ORBIS_SYSMODULE_INTERNAL_NP_WEB_API);
-    sceSysmoduleLoadModuleInternal(ORBIS_SYSMODULE_INTERNAL_NP_WEB_API2);
-    sceSysmoduleLoadModuleInternal(ORBIS_SYSMODULE_INTERNAL_HTTP);
-    sceSysmoduleLoadModuleInternal(ORBIS_SYSMODULE_INTERNAL_HTTP2);
-    sceSysmoduleLoadModuleInternal(ORBIS_SYSMODULE_INTERNAL_COMMON_DIALOG);
-    sceSysmoduleLoadModuleInternal(ORBIS_SYSMODULE_INTERNAL_PAD);
-
-    sceSysmoduleLoadModule(ORBIS_SYSMODULE_NP_SCORE_RANKING);
-    sceSysmoduleLoadModule(ORBIS_SYSMODULE_NP_AUTH);
-    sceSysmoduleLoadModule(ORBIS_SYSMODULE_NP_SIGNALING);
-    sceSysmoduleLoadModule(ORBIS_SYSMODULE_NP_MATCHING2);
-    sceSysmoduleLoadModule(ORBIS_SYSMODULE_NP_UTILITY);
-    sceSysmoduleLoadModule(ORBIS_SYSMODULE_NP_TUS);
-    sceSysmoduleLoadModule(ORBIS_SYSMODULE_APP_CONTENT);
-    sceSysmoduleLoadModule(ORBIS_SYSMODULE_MESSAGE_DIALOG);
-    sceSysmoduleLoadModule(ORBIS_SYSMODULE_IME_DIALOG);
-    sceSysmoduleLoadModule(ORBIS_SYSMODULE_INVITATION_DIALOG);
-    sceSysmoduleLoadModule(ORBIS_SYSMODULE_NP_PROFILE_DIALOG);
-    sceSysmoduleLoadModule(ORBIS_SYSMODULE_GAME_CUSTOM_DATA_DIALOG);
-    sceSysmoduleLoadModule(ORBIS_SYSMODULE_NP_EA_ACCESS);
-    sceSysmoduleLoadModule(ORBIS_SYSMODULE_NP_PARTNER_SUBSCRIPTION);
-    sceSysmoduleLoadModule(ORBIS_SYSMODULE_NP_TROPHY);
-    sceSysmoduleLoadModule(ORBIS_SYSMODULE_NP_SNS_FACEBOOK);
-    sceSysmoduleLoadModule(ORBIS_SYSMODULE_SIGNIN_DIALOG);
 
     // Init system and network library hooks
     Libraries::Kernel::RegisterHooks();
