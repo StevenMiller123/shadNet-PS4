@@ -83,6 +83,18 @@ s32 sceSysmoduleUnloadModuleInternal(OrbisSysModuleInternal id) {
     return SHADNET_HOOK_CONTINUE(sceSysmoduleUnloadModuleInternal, id);
 }
 
+void LoadShadNetModule(OrbisSysModule id) {
+    if (::sceSysmoduleIsLoaded(id) >= 0) {
+        return;
+    }
+    s32 ret = ::sceSysmoduleLoadModule(id);
+    if (ret >= 0) {
+        g_preload_modules.emplace(id, 0);
+    } else {
+        LOG_ERROR(Lib_Sysmodule, "Preload failed for module {:#x}", static_cast<u16>(id));
+    }
+}
+
 void LoadShadNetModuleInternal(OrbisSysModuleInternal id) {
     if (::sceSysmoduleIsLoadedInternal(id) >= 0) {
         // Firmware preload already loaded this
@@ -91,18 +103,6 @@ void LoadShadNetModuleInternal(OrbisSysModuleInternal id) {
     s32 ret = ::sceSysmoduleLoadModuleInternal(id);
     if (ret >= 0) {
         g_preload_internal_modules.emplace(id, 0);
-    } else {
-        LOG_ERROR(Lib_Sysmodule, "Preload failed for module {:#x}", static_cast<u16>(id));
-    }
-}
-
-void LoadShadNetModule(OrbisSysModule id) {
-    if (::sceSysmoduleIsLoaded(id) >= 0) {
-        return;
-    }
-    s32 ret = ::sceSysmoduleLoadModule(id);
-    if (ret >= 0) {
-        g_preload_modules.emplace(id, 0);
     } else {
         LOG_ERROR(Lib_Sysmodule, "Preload failed for module {:#x}", static_cast<u32>(id));
     }
